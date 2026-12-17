@@ -31,6 +31,9 @@
 #define ENDSTOP_GAIN 50 // upstream 25. Full torque at esgain 127: ~5 deg past the stop, esgain 255: ~2.6 deg
 #define ENDSTOP_DAMPING 0.7f // per deg/s and esgain step
 
+// Emergency stop pin (E_STOP_Pin in main.h): release does not resume FFB, clear with main.estop=0
+#define ESTOP_MANUAL_RESET
+
 //----------------------
 #define TIM_PWM htim1 // 3 phase bridge, used directly by MotorXDrive
 #define TIM_ENC htim3 // MT6701 ABZ

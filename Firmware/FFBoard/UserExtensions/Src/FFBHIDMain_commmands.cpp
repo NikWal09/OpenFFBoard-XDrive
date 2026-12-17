@@ -35,6 +35,11 @@ CommandStatus FFBHIDMain::command(const ParsedCommand& cmd,std::vector<CommandRe
 		if(cmd.type == CMDtype::get){
 			replies.emplace_back(this->control.emergency);
 		}else if(cmd.type == CMDtype::set){
+#if defined(ESTOP_MANUAL_RESET) && defined(E_STOP_Pin)
+			if(cmd.val == 0 && HAL_GPIO_ReadPin(E_STOP_GPIO_Port, E_STOP_Pin) == GPIO_PIN_RESET){
+				return CommandStatus::ERR; // Button still pressed: no reset
+			}
+#endif
 			this->emergencyStop(cmd.val == 0);
 		}
 

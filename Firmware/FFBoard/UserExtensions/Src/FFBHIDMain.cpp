@@ -318,7 +318,7 @@ void FFBHIDMain::usbSuspend(){
  */
 void FFBHIDMain::usbResume(){
 #ifdef E_STOP_Pin
-	if(control.emergency && HAL_GPIO_ReadPin(E_STOP_GPIO_Port, E_STOP_Pin) != GPIO_PIN_RESET){ // Reconnected after emergency stop
+	if(allowEstopReset && control.emergency && HAL_GPIO_ReadPin(E_STOP_GPIO_Port, E_STOP_Pin) != GPIO_PIN_RESET){ // Reconnected after emergency stop
 		control.emergency = false;
 	}
 #endif
@@ -340,6 +340,12 @@ void FFBHIDMain::exti(uint16_t GPIO_Pin){
 	if(GPIO_Pin == E_STOP_Pin){ // Emergency stop. low active
 //		if(HAL_GPIO_ReadPin(E_STOP_GPIO_Port, E_STOP_Pin) == GPIO_PIN_RESET){
 		bool estopPinState = HAL_GPIO_ReadPin(E_STOP_GPIO_Port, E_STOP_Pin) == GPIO_PIN_RESET;
+#ifdef ESTOP_MANUAL_RESET
+		if(estopPinState && !this->control.emergency){ // Stop on every press without debounce, stopping twice is harmless
+			lastEstop = HAL_GetTick();
+			emergencyStop(false);
+		}
+#else
 		if(HAL_GetTick()-lastEstop > 1000 && estopPinState != this->control.emergency){ // Long debounce
 			lastEstop = HAL_GetTick();
 			if(estopPinState){
@@ -349,6 +355,7 @@ void FFBHIDMain::exti(uint16_t GPIO_Pin){
 			}
 
 		}
+#endif
 //		}
 	}
 #endif

@@ -575,8 +575,16 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(BUTTON_A_GPIO_Port, &GPIO_InitStruct);
 
+  // Emergency stop input, low active (aux contact to GND), both edges like upstream targets
+  GPIO_InitStruct.Pin = E_STOP_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(E_STOP_GPIO_Port, &GPIO_InitStruct);
+
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+  HAL_NVIC_SetPriority(E_STOP_EXTI_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(E_STOP_EXTI_IRQn);
 }
 
 void ExitDFU(void){

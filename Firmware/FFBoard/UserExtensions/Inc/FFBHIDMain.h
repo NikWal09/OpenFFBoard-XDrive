@@ -94,7 +94,11 @@ protected:
 private:
 	volatile Control_t control;
 	void send_report();
+#ifdef ESTOP_MANUAL_RESET
+	const bool allowEstopReset = false; // Releasing the pin keeps the Estop, clear it with main.estop=0
+#else
 	const bool allowEstopReset = true; // Resets the Estop when the pin is released
+#endif
 	//bool lastEstopState = false;
 	const Error estopError = Error(ErrorCode::emergencyStop, ErrorType::critical, "Emergency stop button triggered");
 

@@ -1,8 +1,9 @@
 # OpenFFBoard na MKS XDrive Mini V1.0 (target `F405RG_XDRIVE`)
 
 Kierownica Direct Drive: płytka MKS XDrive Mini (STM32F405RGT6 + DRV8301), silnik z hoverboardu
-(15 par biegunów), enkoder MT6701 w trybie ABZ (4096 CPR) z indeksem Z, zasilacz 24 V (wcześniej
-Dell 19,5 V / 240 W), rezystor hamujący na złączu AUX.
+(15 par biegunów), enkoder MT6701 w trybie ABZ (4096 CPR) z indeksem Z, zasilacz 24 V / 20,8 A / 500 W
+(wcześniej Dell 19,5 V / 240 W), rezystor hamujący na złączu AUX, wyłącznik awaryjny (grzybek) na
+zasilaniu mostka i na pinie `E_STOP`.
 
 Obsługiwane zasilacze 12–30 V. Napięcie jest mierzone po włączeniu zasilacza (`xdrive.vsupply`) i od
 niego liczą się progi: rezystor hamujący włącza się 1,5 V powyżej (wyłącza 0,8 V powyżej), błąd
@@ -13,9 +14,9 @@ Target uruchamia OpenFFBoard jako **FFB Wheel (1 oś)** z własnym sterownikiem 
 automatyczna kalibracja, środek względem impulsu Z, autotest, rezystor hamujący.
 Konfiguracja: OpenFFBoard Configurator albo DD Control (port COM, USB `1209:FFB0`).
 
-> **Firmware nie był jeszcze uruchamiany na prawdziwej płytce.** Logika sterownika jest sprawdzona
-> w symulacji (`sim/`), ale pierwsze uruchomienie rób dokładnie według kroków poniżej.
-> Silnik ma ok. 15 Nm – przy błędzie potrafi gwałtownie szarpnąć kierownicą.
+> Firmware działa na prawdziwej płytce (baza z DD Control i Assetto Corsa). Wyniki uruchomienia:
+> [Protokół uruchomienia](#protokół-uruchomienia). Pierwsze uruchomienie nowej płytki rób dokładnie
+> według kroków poniżej – silnik ma ok. 15 Nm i przy błędzie potrafi gwałtownie szarpnąć kierownicą.
 
 ## Kompilacja
 
@@ -26,7 +27,7 @@ make -C Firmware -j8 MCU_TARGET=F405RG_XDRIVE
 ```
 
 Wynik: `Firmware/build/OpenFFBoard_F405RG_XDRIVE.hex` / `.bin`. CI GitHuba buduje ten target razem
-z pozostałymi.
+(tylko ten, inne targety upstream nie są budowane).
 
 ## Wgranie (USB DFU)
 
@@ -41,20 +42,20 @@ Pierwsze wgranie kasuje ustawienia FFBeast – OpenFFBoard używa innego układu
 ## Pierwsze uruchomienie – krok po kroku
 
 Na każdym kroku sprawdzaj *Baza i silnik → Diagnostyka XDrive* w DD Control (albo komendy
-`xdrive.0.state?`, `xdrive.0.errors?` w konsoli Configuratora). **Awaryjnie: wyciągnij zasilacz.**
+`xdrive.0.state?`, `xdrive.0.errors?` w konsoli Configuratora). **Awaryjnie: wciśnij grzybek** (bez działającego grzybka – wyciągnij zasilacz).
 
 | # | Co zrobić | Czego oczekiwać |
 |---|---|---|
 | 1 | Tylko USB, bez zasilacza | Stan **Start (0)**, napięcie ~0 V, błędy 0. Mostek wyłączony. |
 | 2 | Obróć kierownicę ręką o pełny obrót | Kąt na pulpicie się zmienia, *Indeks Z wykryty* = Tak. |
 | 3 | Ustaw *Limit prądu* **3000 mA**, *Limit napięcia* **4000 mV**, *Moc* (axis.power) ~**10%**, zapisz | – |
-| 4 | Podłącz zasilacz 19,5 V, **ręce z dala od kierownicy** | Stan: Pomiar offsetów → **Bezczynny (2)**, błędy **512** (brak kalibracji), napięcie ~19,5 V. |
+| 4 | Podłącz zasilacz 24 V, **ręce z dala od kierownicy** | Stan: Pomiar offsetów → **Bezczynny (2)**, błędy **512** (brak kalibracji), napięcie ~24 V. |
 | 5 | *Kalibracja silnika* | ~12 s: wirnik ustawia się (lekki ruch), krótkie brzęczenie (pomiar L), obrót o kilka stopni, ~48° w przód i z powrotem. Na końcu stan **Praca (5)**. |
 | 6 | Sprawdź wyniki | Rezystancja ~100–300 mΩ, indukcyjność ~200–1000 µH, *Kontrola biegunów/CPR* **950–1050 ‰**. |
 | 7 | Moc 10%, *Sprężyna bezczynności* ~50%. Wychyl kierownicę ręką | Kierownica **wraca do środka**. Jeśli **odpycha od środka** – natychmiast odłącz zasilacz i zgłoś (błąd kierunku). |
 | 8 | *Test obrotu* (puść kierownicę) | +360°, −720°, +360°, powrót do zera, bez błędów. |
 | 9 | Ustaw kierownicę prosto → *Wycentruj* → *Zapisz w bazie* | Pozycja = 0°. Po następnym włączeniu środek wróci po minięciu impulsu Z (włączaj w zakresie ±180° od środka). |
-| 10 | *Limit napięcia* → 12000 mV, potem stopniowo zwiększaj *Limit prądu* (5 → 10 → 15 → 20 A) i *Moc* | Zasilacz 12,3 A; prąd fazy może być wyższy od prądu z zasilacza. |
+| 10 | *Limit napięcia* → 12000 mV, potem stopniowo zwiększaj *Limit prądu* (5 → 10 → 15 → 20 A) i *Moc* | Zasilacz 20,8 A; prąd fazy może być wyższy od prądu z zasilacza. |
 
 **Blokada końca zakresu** (`axis.degrees`) w tym targecie zawsze używa pełnego *Limitu prądu*,
 niezależnie od *Mocy* (`ENDSTOP_FULL_TORQUE` w `target_constants.h`), i ma tłumienie, które usuwa
@@ -70,6 +71,44 @@ w blokadę dochodzi do limitu, silnik daje już wszystko, co może.
 
 Po każdej udanej zmianie: *Zapisz w bazie* (`sys.save`). Na czas zapisu do flash mostek jest na
 chwilę wyłączany – to celowe.
+
+## Zatrzymanie awaryjne
+
+Dwa niezależne poziomy:
+
+1. **Sprzęt (główny):** styk główny grzybka (DC ≥ 24 V / 20 A) przerywa +24 V między zasilaczem
+   a płytką. Moment znika niezależnie od firmware. USB zostaje, więc mikrokontroler działa dalej.
+2. **Firmware (drugi):** styk pomocniczy **NO** grzybka zwiera pin `E_STOP` do GND (złącze GPIO,
+   **GPIO1 = PA0** – sprawdź ze schematem płytki przed podłączeniem). Wciśnięcie → `main.estop` = 1,
+   mostek wyłączony, błąd krytyczny „Emergency stop button triggered”. Zadziałanie bez opóźnienia
+   (bez 1 s debounce z upstream).
+3. **Po zwolnieniu baza nie wraca sama do pracy** (`ESTOP_MANUAL_RESET` w `target_constants.h`):
+   trzeba wysłać `main.estop=0` (przycisk *Skasuj zatrzymanie awaryjne* w DD Control). Póki grzybek
+   jest wciśnięty, płytka odrzuca kasowanie. Ponowne podłączenie USB też go nie kasuje.
+
+Test (protokół w `system/validation/test-plans/`): przy niskich limitach obrót w *Teście obrotu* →
+grzybek → moment znika, `main.estop?` = 1; zwolnienie → silnik nadal bez momentu; `main.estop=0` →
+praca. Potem to samo przy docelowych limitach w ruchu (przepięcie z silnika: `xdrive.vbus`,
+`xdrive.brake`, błąd 8).
+
+## Limity
+
+Moment = prąd fazy × stała momentu silnika *Kt* (hoverboard ok. 0,5–0,6 Nm/A – do zmierzenia).
+
+| Parametr | Komenda | Pierwsze uruchomienie | Testy / praca | Uwagi |
+|---|---|---|---|---|
+| Limit prądu | `xdrive.ilimit` | 3000 mA | _do uzupełnienia_ | Nm = A × Kt |
+| Limit napięcia | `xdrive.vlimit` | 4000 mV | 12000 mV | niżej osłabia moment w ruchu |
+| Moc | `axis.power` | ~10% | _do uzupełnienia_ | dotyczy efektów, nie blokady |
+| Blokada końca zakresu | `ENDSTOP_FULL_TORQUE` | pełny `ilimit` | pełny `ilimit` | decyzja: zostaje, ograniczona przez `ilimit` |
+
+## Protokół uruchomienia
+
+_Do uzupełnienia na sprzęcie (N3)._
+
+| Data | `xdrive.fwrev` | Commit | `res` | `ind` | `calratio` | `offset` | `xdrive.test` | Uwagi |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
 
 ## Diagnostyka
 
@@ -129,4 +168,5 @@ make -C Firmware/Targets/F405RG_XDRIVE/sim run   # Linux / WSL, g++ >= 10
 - `Core/Inc/main.h` – mapa pinów (bez CubeMX; projekt `.ioc` nie istnieje).
 - `Core/Src/main.c` – zegary 168 MHz, TIM1/2/3/4/13, ADC1–3, SPI3, USB bez VBUS.
 - `Core/Inc/target_constants.h` – funkcje OpenFFBoard włączone dla tej płytki.
+- `ZMIANY_UPSTREAM.md` – co zmieniliśmy w kodzie upstream OpenFFBoard.
 - F405 jest kompilowany jako `STM32F407xx` (ten sam krzem, DEVID 0x413).

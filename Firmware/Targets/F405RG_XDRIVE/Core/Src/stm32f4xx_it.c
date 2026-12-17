@@ -76,6 +76,12 @@ void DebugMon_Handler(void)
 /* STM32F4xx Peripheral Interrupt Handlers                                    */
 /******************************************************************************/
 
+/* Emergency stop (PA0) */
+void EXTI0_IRQHandler(void)
+{
+  HAL_GPIO_EXTI_IRQHandler(E_STOP_Pin);
+}
+
 /* Encoder index (PC9) */
 void EXTI9_5_IRQHandler(void)
 {

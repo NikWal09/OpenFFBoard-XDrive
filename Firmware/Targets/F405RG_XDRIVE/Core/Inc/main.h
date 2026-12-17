@@ -68,6 +68,16 @@ void ExitDFU();
 #define ENCODER_Z_GPIO_Port GPIOC
 #define ENCODER_Z_EXTI_IRQn EXTI9_5_IRQn
 
+/* ---- Emergency stop (auxiliary NO contact of the E-stop button to GND) ---------
+ * Low = pressed. Header pin GPIO1 (PA0, like ODrive v3.x) - check against the board
+ * schematic before wiring. EXTI0 has its own interrupt (EXTI9_5 is used by the encoder index).
+ * The main contact of the button cuts the 24 V bus of the bridge; this pin only tells the
+ * firmware to stop and to stay stopped until main.estop=0 (ESTOP_MANUAL_RESET).
+ */
+#define E_STOP_Pin GPIO_PIN_0
+#define E_STOP_GPIO_Port GPIOA
+#define E_STOP_EXTI_IRQn EXTI0_IRQn
+
 /* ---- USB ---------------------------------------------------------------------- */
 #define OTG_FS_DM_Pin GPIO_PIN_11
 #define OTG_FS_DM_GPIO_Port GPIOA
